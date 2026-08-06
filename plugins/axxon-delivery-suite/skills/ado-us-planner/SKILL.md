@@ -203,41 +203,45 @@ Devolvele al usuario los IDs creados:
 
 ---
 
-## Implementación recomendada (Python con `requests`)
+## Implementación recomendada (Python)
+
+Usá el cliente compartido `scripts/ado_client.py` (vendorizado desde el repo canónico
+`axxon-ado-connector` — no lo edites acá directamente, corregí en el canónico y volvé a
+copiarlo si hace falta un cambio) en vez de armar los requests a mano:
 
 ```python
-import os, base64, requests
+import os
+from ado_client import AdoClient
 
-ORG     = os.environ["ADO_ORG"]
-PROJECT = os.environ["ADO_PROJECT"]
-PAT     = os.environ["ADO_PAT"]
-USER    = os.environ["ADO_USER"]
-
-auth = base64.b64encode(f":{PAT}".encode()).decode()
-HEADERS_JSON  = {"Authorization": f"Basic {auth}", "Content-Type": "application/json"}
-HEADERS_PATCH = {"Authorization": f"Basic {auth}", "Content-Type": "application/json-patch+json"}
-BASE_PROJ = f"https://dev.azure.com/{ORG}/{PROJECT}/_apis"
-BASE_ORG  = f"https://dev.azure.com/{ORG}/_apis"
+client = AdoClient(
+    organization=os.environ["ADO_ORG"],
+    project=os.environ["ADO_PROJECT"],
+    pat=os.environ["ADO_PAT"],
+)
+USER = os.environ["ADO_USER"]
 
 def create_task(title, description, hours, parent_us_id, iteration, area):
-    body = [
-        {"op": "add", "path": "/fields/System.Title", "value": title},
-        {"op": "add", "path": "/fields/System.Description", "value": description},
-        {"op": "add", "path": "/fields/System.IterationPath", "value": iteration},
-        {"op": "add", "path": "/fields/System.AreaPath", "value": area},
-        {"op": "add", "path": "/fields/System.AssignedTo", "value": USER},
-        {"op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.OriginalEstimate", "value": hours},
-        {"op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.RemainingWork", "value": hours},
-        {"op": "add", "path": "/relations/-", "value": {
-            "rel": "System.LinkTypes.Hierarchy-Reverse",
-            "url": f"{BASE_ORG}/wit/workItems/{parent_us_id}"
-        }}
-    ]
-    r = requests.post(f"{BASE_PROJ}/wit/workitems/$Task?api-version=7.1",
-                      headers=HEADERS_PATCH, json=body)
-    r.raise_for_status()
-    return r.json()["id"]
+    task = client.create_work_item(
+        "Task",
+        {
+            "Title": title,
+            "Description": description,
+            "AssignedTo": USER,
+            "Microsoft.VSTS.Scheduling.OriginalEstimate": hours,
+            "Microsoft.VSTS.Scheduling.RemainingWork": hours,
+        },
+        area_path=area,
+        iteration_path=iteration,
+    )
+    client.link_work_items(parent_id=parent_us_id, child_id=task.id)
+    return task.id
 ```
+
+`AdoClient.link_work_items` crea el link padre→hijo desde el lado de la US — equivalente al
+`Hierarchy-Reverse` que armaba la versión anterior desde el lado de la Task, Azure DevOps
+sincroniza ambos lados de la relación automáticamente.
+
+**Nunca hardcodees el PAT en el código** — siempre via variable de entorno.
 
 ---
 

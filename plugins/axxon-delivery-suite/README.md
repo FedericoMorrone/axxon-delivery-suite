@@ -9,13 +9,13 @@ Skills de Delivery y Gobierno ALM diario de Axxon Consulting sobre Azure DevOps.
 | `ado-daily-prep` | Prepara la daily meeting: qué se hizo ayer, qué hay disponible para tomar hoy, bloqueos, y métricas del sprint (burndown, velocity, capacity) |
 | `ado-us-planner` | Toma una User Story del sprint y la desglosa en Tasks siguiendo el patrón Axxon de 4 fases (Análisis → Configuración/Custom → Pruebas → Documentación) |
 
-## Pendiente conocido: sin `ado-connector`
+## Pendiente conocido: resuelto en v0.2.0
 
-Ambas skills traen su propia implementación Python inline (auth Basic con PAT + helpers de
-WIQL) en vez de compartir un cliente común — `ado-connector` (el módulo compartido que
-originalmente encapsulaba esa lógica) no estaba disponible al momento de empaquetar este
-plugin. Esto **no bloquea el funcionamiento**: cada skill es autosuficiente tal como está. Es
-una duplicación de código a resolver como refactor futuro, no un blocker funcional.
+Ambas skills usaban su propia implementación Python inline (auth Basic con PAT + helpers de
+WIQL), duplicada entre ambas. A partir de v0.2.0, las dos vendorizan `scripts/ado_client.py`
+desde el repo canónico **`axxon-ado-connector`** — mismo código fuente, mantenido en un solo
+lugar de referencia. Ver ese repo antes de tocar `ado_client.py` en cualquiera de las dos
+carpetas directamente.
 
 ## Origen del contenido
 

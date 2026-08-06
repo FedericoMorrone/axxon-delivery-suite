@@ -6,7 +6,7 @@
       "name": "axxon-delivery-suite",
       "description": "Skills de Delivery y Gobierno ALM diario de Axxon Consulting sobre Azure DevOps.",
       "source": "./plugins/axxon-delivery-suite",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "author": { "name": "Axxon Consulting" }
     }
   ]

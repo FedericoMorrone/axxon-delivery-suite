@@ -243,44 +243,38 @@ Producí el output final en este formato listo para leer/copiar:
 
 ---
 
-## Implementación recomendada (Python con `requests`)
+## Implementación recomendada (Python)
 
-Cuando ejecutes las llamadas, usá Python con `requests` y autenticación Basic con el PAT:
+Usá el cliente compartido `scripts/ado_client.py` (vendorizado desde el repo canónico
+`axxon-ado-connector` — no lo edites acá directamente, corregí en el canónico y volvé a
+copiarlo si hace falta un cambio) en vez de armar los requests a mano:
 
 ```python
-import os, base64, requests, json
-from datetime import date
+import os
+from ado_client import AdoClient
 
-ORG     = os.environ.get("ADO_ORG")        # ej: "axxon"
-PROJECT = os.environ.get("ADO_PROJECT")
-PAT     = os.environ.get("ADO_PAT")
-USER    = os.environ.get("ADO_USER")        # display name o email
+client = AdoClient(
+    organization=os.environ["ADO_ORG"],
+    project=os.environ["ADO_PROJECT"],
+    pat=os.environ["ADO_PAT"],
+)
+USER = os.environ["ADO_USER"]
 
-auth = base64.b64encode(f":{PAT}".encode()).decode()
-HEADERS = {
-    "Authorization": f"Basic {auth}",
-    "Content-Type": "application/json",
-    "Accept": "application/json"
-}
-BASE = f"https://dev.azure.com/{ORG}/{PROJECT}/_apis"
+# Paso 2 — qué hizo ayer (expand="all" trae comentarios/relations, no solo fields)
+result = client.run_wiql(query_ayer)          # WIQL de la sección Paso 2
+items = client.get_work_items_batch(result.work_item_ids, expand="all")
 
-def wiql(query: str):
-    r = requests.post(f"{BASE}/wit/wiql?api-version=7.1",
-                      headers=HEADERS, json={"query": query})
-    r.raise_for_status()
-    return r.json()
-
-def fetch_items(ids):
-    if not ids: return []
-    csv = ",".join(str(i) for i in ids)
-    r = requests.get(
-        f"https://dev.azure.com/{ORG}/_apis/wit/workitems?ids={csv}&$expand=all&api-version=7.1",
-        headers=HEADERS)
-    r.raise_for_status()
-    return r.json().get("value", [])
+# Paso 3/4 — disponibles en el sprint / bloqueos
+result_disponibles = client.run_wiql(query_disponibles)
+disponibles = client.get_work_items_batch(result_disponibles.work_item_ids)
 ```
 
-**Nunca hardcodees el PAT en el código** — siempre via variable de entorno o pedíselo al usuario en cada sesión.
+`AdoClient` ya maneja retry con backoff en 429/5xx y tira excepciones tipadas
+(`AdoAuthError`, `AdoNotFoundError`, `AdoRateLimitError`, `AdoValidationError`) — capturalas
+para dar el mensaje de error específico en vez de un traceback crudo, en vez del
+`r.raise_for_status()` genérico que usaba la versión anterior de esta skill.
+
+**Nunca hardcodees el PAT en el código** — siempre via variable de entorno.
 
 ---
 
