@@ -1,15 +1,9 @@
 ---
 name: ado-dev-queue
-description: >
-  Cola de trabajo del Dev en un proyecto D365 / Power Platform: lista desde Azure DevOps las
-  Tasks pro-code (`[PC]`, tag `build-procode`) disponibles del sprint, deja que el dev tome
-  una (se la asigna y la pasa a en curso), verifica sus dependencias, y arma el contexto
-  completo para construirla — User Story funcional, Plan de construcción aprobado, contrato
-  técnico, ADRs relacionados y handoffs de las Tasks predecesoras — para pasárselo a
-  `dataverse-builder`. Al terminar, registra el resultado en la Task. Usar cuando el usuario
-  (dev) diga "¿qué tengo para desarrollar?", "tomar una task", "mi cola", "qué pro-code hay
-  en el sprint", "tomá la task #id", "terminé la task", o similar. Todo vía el servidor MCP
-  oficial de Azure DevOps.
+description: >-
+  Cola del dev: lista las Tasks pro-code [PC] listas del sprint, toma una, arma el contexto
+  (US, plan, contrato técnico, ADRs) y la pasa a dataverse-builder. Usar para mi cola, tomar
+  una task o cerrar una task.
 ---
 
 # ADO Dev Queue — la cola del Dev

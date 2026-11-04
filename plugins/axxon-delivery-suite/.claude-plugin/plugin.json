@@ -1,7 +1,7 @@
 {
   "name": "axxon-delivery-suite",
   "displayName": "Axxon Delivery Suite",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Skills de Delivery y Gobierno ALM diario de Axxon Consulting sobre Azure DevOps: preparacion de daily meeting y planificacion de tasks para User Stories, para proyectos Dynamics 365 / Power Platform. Usa el cliente compartido axxon-ado-connector.",
   "author": {
     "name": "Axxon Consulting"

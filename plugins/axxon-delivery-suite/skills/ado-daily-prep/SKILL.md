@@ -1,17 +1,9 @@
 ---
 name: ado-daily-prep
-description: >
-  Prepara a cualquier rol del equipo (Funcional, Customizador, Dev, Tech lead, PM) para la
-  daily meeting de un proyecto de implementación de Dynamics 365 / Power Platform consultando
-  Azure DevOps vía el servidor MCP oficial: qué hizo AYER (work items actualizados/cerrados,
-  comentarios, horas), qué puede tomar HOY según su rol (Tasks `[LC]` o la cola `[PC]`),
-  bloqueos — incluidos handoffs pendientes entre roles y Tasks esperando predecesoras — y
-  pulso del sprint. Para el PM, vista del equipo por rol. Trigger SIEMPRE que el usuario
-  mencione: "daily meeting", "daily", "standup", "scrum diario", "preparar la daily", "qué hice
-  ayer en el proyecto", "qué tomo hoy", "qué hay disponible en el sprint", "work items
-  pendientes", "sprint actual", "mis tareas", "mis user stories", "cómo viene el equipo",
-  "preparar reunión de equipo del proyecto". Úsala incluso si el usuario solo dice "ayudame a
-  prepararme para el standup" o "qué tengo en ADO" en contexto de proyecto.
+description: >-
+  Prepara la daily por rol desde Azure DevOps: qué hice ayer, qué tomo hoy, bloqueos y
+  handoffs entre roles, y pulso del sprint; vista de equipo para el PM. Usar para daily,
+  standup o qué tengo en ADO.
 ---
 
 # Azure DevOps — Daily Meeting Prep (por rol)
@@ -71,7 +63,8 @@ FROM workitems
 WHERE [System.TeamProject] = @project
   AND [System.AssignedTo] = @Me
   AND [System.ChangedDate] >= @Today - 1
-  AND [System.WorkItemType] IN ('Task', 'User Story', 'Bug', 'Issue')
+  AND ([System.WorkItemType] IN ('Task', 'Bug', 'Issue')
+       OR [System.WorkItemType] IN GROUP 'Microsoft.RequirementCategory')
 ORDER BY [System.ChangedDate] DESC
 ```
 
@@ -116,8 +109,11 @@ Relations`) y marcá ✅ lista / ⏳ esperando #id.
   contra la línea ideal (lineal entre inicio y fin del sprint). El MCP no expone la Analytics
   API (OData), así que es una foto de hoy, no un burndown histórico — decilo así.
 - **Velocity:** `work` `list_team_iterations` (sin `timeframe`) → los 3 sprints cerrados más
-  recientes (por fecha de fin); WIQL de SP de US cerradas en esos paths. Comparar contra los
-  SP comprometidos del sprint actual.
+  recientes (por fecha de fin); WIQL de los requerimientos cerrados en esos paths
+  (`[System.WorkItemType] IN GROUP 'Microsoft.RequirementCategory'`) sumando el esfuerzo del
+  proceso (StoryPoints en Agile, Effort en Scrum/Basic, Size en CMMI — contrato ADO §9).
+  Comparar contra el esfuerzo comprometido del sprint actual. Usá la unidad del proceso en el
+  texto ("SP", "Effort", "Size"), no siempre "SP".
 - **Capacity:** `work` action `get_team_capacity` (`team`, `iterationId`) → capacity por día
   de la persona × días hábiles restantes (descontando days off) vs. su `RemainingWork`. Si el
   equipo no carga capacity, salteá y avisá.

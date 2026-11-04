@@ -39,3 +39,20 @@ Flujo entre roles con el Azure DevOps del proyecto como punto de encuentro (cont
   retiró `scripts/ado_client.py` de ambas skills y el uso de PAT por variable de entorno.
 - `task-templates.md`: plantilla pro-code alineada (Tasks `[PC]`, PR aprobado por una
   persona, tests sin FakeXrmEasy v2+).
+
+## v0.4.0 (2026-11-04)
+
+- **Process template (hallazgo H-10):** se elimina el supuesto Agile (`User Story` +
+  `StoryPoints`). Ver contrato ADO §9 (`axxon-dataverse-agent/docs/ado-contract.md`).
+  - `ado-us-planner`: lee el proceso de `.d365-project.md` (o lo pregunta); lista
+    requerimientos por categoría; esfuerzo según proceso; `OriginalEstimate` solo en Agile y
+    CMMI; estado "en curso" según proceso.
+  - `ado-daily-prep`: WIQL por categoría de requerimiento; velocity con el campo de esfuerzo
+    del proceso.
+- **Descripciones de skills acortadas (hallazgo H-02):** Claude Code carga en cada turno un
+  listado de skills con presupuesto de caracteres (~1% del contexto) y, si se excede,
+  descarta las descripciones de las skills menos usadas — verificado en la documentación
+  oficial y en una sesión real, donde las skills de este paquete aparecían sin descripción
+  (afecta la activación automática). Se reescribieron a < 300 caracteres, caso de uso
+  principal primero, en bloque YAML `>-`. Total de las 35 skills axxon: 26.540 → ~6.400
+  caracteres.
