@@ -90,10 +90,8 @@ WHERE [System.TeamProject] = @project
   AND ([System.State] = 'Code Review' OR [System.Tags] CONTAINS 'pr-pending')
 ```
 
-Para enriquecer con info de PRs reales:
-```
-GET https://dev.azure.com/{org}/{project}/_apis/git/pullrequests?searchCriteria.creatorId={userId}&searchCriteria.status=active&api-version=7.1
-```
+Para enriquecer con info de PRs reales, usá las tools de repos del servidor MCP de Azure
+DevOps (`repo_pull_request`) — no HTTP directo con PAT.
 
 ---
 

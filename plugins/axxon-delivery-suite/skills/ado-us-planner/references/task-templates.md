@@ -81,24 +81,27 @@ PCF control desarrollado a medida.
 | 1 | Análisis funcional + revisión con tech lead | Revisar AC, validar que no haya alternativa OOTB o low-code. | 2h |
 | 2 | Diseño técnico (TDD) | Definir clases, métodos, eventos, secured fields, performance. Documentar en TDD. | 3h |
 
-**Fase 2 — Custom (pro-code)**
+> Contrato ADO (`axxon-dataverse-agent/docs/ado-contract.md`): las Tasks de Fase 2 llevan
+> prefijo `[PC]`, tags `build-procode` + `comp-{componente}`, se crean **sin asignar** (las
+> toma un dev desde `ado-dev-queue`) y cada una lleva un comentario `[axx:contrato-tecnico v1]`.
+
+**Fase 2 — Custom (pro-code)** — una Task `[PC]` por pieza del plan aprobado
 | # | Title | Description | Horas |
 |---|-------|-------------|-------|
-| 3 | Setup de proyecto / branch | Crear branch en repo, clonar template, configurar PR policy si aplica. | 1h |
-| 4 | Desarrollo según TDD | Implementar la lógica. Seguir naming conventions y patrones del proyecto. | 6-12h |
-| 5 | PR + merge | Crear PR, atender comentarios, mergear. | 1.5h |
-| 6 | Build & deploy a TEST | Pipeline de build + deploy a TEST. | 1.5h |
+| 3 | `[PC] {pieza}` — desarrollo + tests | Rama por User Story (`code-repo-manager`), código según el contrato técnico, tests unitarios, Puerta 2, PR enlazado a la Task. | 6-12h |
+| 4 | `[PC] {pieza}` — revisión de PR y registro/deploy en DEV | Atender la revisión (la aprueba y mergea una persona del equipo, nunca el agente) y registrar/desplegar en DEV. | 1.5h |
+| 5 | Promoción a TEST | Por pipeline con gate de aprobación (plugins dentro de la solución; Functions con su pipeline). | 1.5h |
 
 **Fase 3 — Pruebas**
 | # | Title | Description | Horas |
 |---|-------|-------------|-------|
-| 7 | Unit tests automatizados | FakeXrmEasy / Jest / xUnit. Cobertura mínima 70%. | 3h |
-| 8 | Pruebas funcionales E2E en DEV/TEST | Probar AC end-to-end. | 2h |
+| 6 | Unit tests automatizados | xUnit + mocks con licencia permisiva (no FakeXrmEasy v2+ salvo licencia comercial del cliente) / Jest para JS. Cobertura mínima 70%. | 3h |
+| 7 | Pruebas funcionales E2E en DEV/TEST | Probar AC end-to-end (las valida el Funcional). | 2h |
 
 **Fase 4 — Documentación**
 | # | Title | Description | Horas |
 |---|-------|-------------|-------|
-| 9 | TDD final + links al PR | Actualizar TDD con la implementación real, dejar referencias al PR y commits. | 1.5h |
+| 8 | TDD final + links al PR | Actualizar TDD con la implementación real, dejar referencias al PR y commits. | 1.5h |
 
 ---
 

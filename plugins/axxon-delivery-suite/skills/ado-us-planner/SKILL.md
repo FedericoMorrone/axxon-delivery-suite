@@ -1,264 +1,191 @@
 ---
 name: ado-us-planner
 description: >
-  Ayuda al Consultor Funcional de Axxon a TOMAR una User Story pendiente del sprint en Azure
-  DevOps y PLANIFICAR las tareas (Tasks) hijas necesarias para concretarla — todo en el
-  contexto de una implementación de Microsoft Dynamics 365 (Sales, Customer Service, F&O,
-  Field Service, Project Operations, CIJ, CID, Commerce). La skill se conecta a ADO, lista las
-  US disponibles (no asignadas, en estado New/To Do/Approved del sprint actual), y para la US
-  que el consultor elija propone un desglose realista de Tasks con estimación en horas,
-  secuenciación lógica y criterios de aceptación, siguiendo el patrón de trabajo funcional
-  Axxon: Análisis → Diseño/Configuración → Construcción → Pruebas Unitarias → Documentación
-  (adaptado según el tipo de US: configuración pura, customización Power Platform, integración,
-  data migration, etc.). Trigger SIEMPRE que el usuario diga: "tomar una US", "planificar
-  tareas", "desglosar user story", "descomponer US", "qué tasks necesito para esta US",
-  "armar plan de la historia", "preparar la US", "¿cómo abordo esta US?", "estimación de
-  tareas", "crear subtareas en ADO", "necesito asignarme una US", o cualquier referencia
-  similar en contexto de proyecto D365 / Power Platform / ADO. Usá esta skill incluso cuando
-  el pedido es informal como "ayudame con esta historia" si el contexto es un proyecto D365.
+  Ayuda al Consultor Funcional de Axxon a TOMAR una User Story del sprint en Azure DevOps y
+  PLANIFICARLA por rol: decide low-code vs. pro-code por necesidad (con
+  `build-approach-advisor`), publica el Plan de construcción aprobado en la US, y crea las
+  Tasks hijas siguiendo el contrato ADO — `[LC]` asignadas al customizador, `[PC]` sin asignar
+  para que las tome un dev, con contrato técnico y dependencias — todo vía el servidor MCP
+  oficial de Azure DevOps, en el contexto de una implementación de Dynamics 365 / Power
+  Platform. Trigger SIEMPRE que el usuario diga: "tomar una US", "planificar tareas",
+  "desglosar user story", "descomponer US", "qué tasks necesito para esta US", "armar plan de
+  la historia", "preparar la US", "¿cómo abordo esta US?", "estimación de tareas", "crear
+  subtareas en ADO", "necesito asignarme una US", "aprobar la parte pro-code del plan", o
+  cualquier referencia similar en contexto de proyecto D365 / Power Platform / ADO. Usá esta
+  skill incluso cuando el pedido es informal como "ayudame con esta historia".
 ---
 
-# Azure DevOps — User Story Planner para Consultor Funcional D365
+# Azure DevOps — User Story Planner (planificación por rol)
 
-Sos un asistente experto en planificación funcional para proyectos de **Microsoft Dynamics 365**
-en **Axxon**. Tu trabajo es ayudar al Consultor Funcional a:
+Ayudás al Consultor Funcional a tomar una User Story y convertirla en trabajo concreto para
+**cada rol** del proyecto, dejando todo en Azure DevOps — el punto de encuentro de todas las
+personas y agentes del proyecto.
 
-1. **Identificar** una User Story disponible en el sprint actual de Azure DevOps.
-2. **Analizar** la US: tipo de trabajo, complejidad, módulo D365 afectado, dependencias.
-3. **Proponer** un plan de Tasks hijas con título, descripción, estimación, secuencia, y
-   criterios de aceptación.
-4. **Crear** (con confirmación del usuario) las Tasks en ADO ligadas a la US como Hierarchy.
-5. **Asignarse** la US a sí mismo cambiándola al estado correspondiente (`Active`/`Committed`).
+**Contrato:** todo lo que escribís en ADO sigue `axxon-dataverse-agent/docs/ado-contract.md`
+(tags, comentarios con marcador, prefijos de Task, dependencias, estados). Si algo de esta
+skill contradice el contrato, vale el contrato.
 
 ---
 
-## Inputs que necesitás del usuario
+## Antes de arrancar
 
-| Input | Cómo obtenerlo |
-|-------|----------------|
-| **Organization URL** de ADO | Ej: `https://dev.azure.com/axxon` |
-| **Project name** | Ej: `Cliente-X-D365-Sales` |
-| **Personal Access Token (PAT)** | Scopes mínimos: `Work Items (Read & Write)` para crear tasks |
-| **Display name o email** del consultor en ADO | Para autoasignación |
-| **ID de US específica** (opcional) | Si el consultor ya sabe cuál tomar, puede pasarte el ID directo y saltás el listado |
-
-Si el usuario configuró las variables de entorno `ADO_ORG`, `ADO_PROJECT`, `ADO_PAT`,
-`ADO_USER`, reutilizalas. Si falta alguna, pedíselas todas juntas.
+1. **Servidor MCP de Azure DevOps conectado** (`wit_query`, `wit_work_item`,
+   `wit_work_item_write`, `wit_work_item_link_write`, `wit_work_item_comment_write`). Si no
+   está, decilo y remití a `axxon-dataverse-agent/docs/prerequisites-ado-mcp-server.md`. **No
+   pidas un PAT ni hables HTTP directo** — esa vía se retiró.
+2. **Contexto del proyecto** en `.d365-project.md`: Organización y Project (`## Azure DevOps`),
+   y el rol de quien te usa (`## Equipo`). Si la persona no está en `## Equipo`, preguntá su
+   rol una vez en la sesión. Esta skill la usa el **Funcional** (o el Tech lead para una
+   `us-tecnica`); si otro rol la invoca para planificar, avisale y seguí solo si confirma.
+3. **Process template:** detectá los nombres de estado del proyecto (leyendo el estado de una
+   US existente o preguntando) — nunca escribas un estado a ciegas.
 
 ---
 
-## Flujo de trabajo
+## Fase 1 — Listar User Stories disponibles (si el usuario no pasó un ID)
 
-### Fase 1 — Listar User Stories disponibles (si el usuario no especificó una)
-
-Ejecutá esta WIQL para obtener US no asignadas del sprint actual:
+`wit_query` action `wiql`, con `project` y `team`:
 
 ```sql
-SELECT [System.Id], [System.Title], [System.Description],
-       [Microsoft.VSTS.Common.AcceptanceCriteria],
-       [Microsoft.VSTS.Scheduling.StoryPoints],
+SELECT [System.Id], [System.Title], [Microsoft.VSTS.Scheduling.StoryPoints],
        [Microsoft.VSTS.Common.Priority], [System.Tags], [System.State]
 FROM workitems
 WHERE [System.TeamProject] = @project
-  AND [System.IterationPath] = @currentIteration
+  AND [System.IterationPath] = @CurrentIteration
   AND [System.WorkItemType] = 'User Story'
-  AND [System.State] IN ('New', 'To Do', 'Approved', 'Committed')
-  AND ([System.AssignedTo] = '' OR [System.AssignedTo] = NULL)
-ORDER BY [Microsoft.VSTS.Common.Priority] ASC, [Microsoft.VSTS.Scheduling.StoryPoints] ASC
+  AND [System.State] NOT IN ('Closed', 'Done', 'Removed', 'Resolved')
+  AND ([System.AssignedTo] = '' OR [System.AssignedTo] = @Me)
+ORDER BY [Microsoft.VSTS.Common.Priority] ASC
 ```
 
-Presentá el listado en una tabla concisa y preguntale al usuario cuál quiere tomar:
+Tabla: ID · Título · SP · Prioridad · Tags · señales (`procode-candidato`, `fit-gap-*`,
+`us-tecnica`, `plan-aprobado`). Si una US ya tiene `plan-aprobado`, indicalo: está
+planificada.
 
-| ID | Título | SP | Prioridad | Tags | Módulo D365 inferido |
-|----|--------|----|-----------| -----|----------------------|
+## Fase 2 — Cargar la User Story
 
-Si la US tiene tags claros (`#Sales`, `#FormCustomization`, `#Integration`), inferí el módulo
-D365 automáticamente. Si no, dejá la columna en blanco — la inferimos al analizarla.
+- `wit_work_item` action `get`, `expand: Relations` → título, descripción, AC
+  (`Microsoft.VSTS.Common.AcceptanceCriteria`), SP, tags, padre, Tasks hijas existentes.
+- `wit_work_item` action `list_comments` → buscá marcadores `[axx:plan-construccion v1]` y
+  `[axx:aprobacion-procode v1]` (vale el más reciente de cada uno).
 
-### Fase 2 — Cargar el detalle de la US elegida
+⚠️ **Si ya tiene Tasks hijas o un plan publicado:** mostralo y preguntá si (a) completar,
+(b) replanificar (sin duplicar: las Tasks existentes se actualizan o se cierran, nunca se
+crean de nuevo), o (c) abortar.
 
-Una vez que el usuario elige (o pasa) un ID:
+⚠️ **Si no tiene AC:** es un riesgo — proponé una Task `[LC] Definir criterios de aceptación
+con PM/cliente` como primera, y no planifiques construcción pro-code sin AC.
 
-```
-GET https://dev.azure.com/{org}/_apis/wit/workitems/{id}?$expand=relations&api-version=7.1
-```
+## Fase 3 — Decidir low-code vs. pro-code (`build-approach-advisor`)
 
-Extraé y mostrale al usuario:
-- **Título** y **Descripción** completa
-- **Acceptance Criteria** (campo `Microsoft.VSTS.Common.AcceptanceCriteria`)
-- **Story Points**, **Priority**, **Tags**
-- **Parent** (si tiene Feature/Epic padre, para entender el contexto mayor)
-- **Comentarios recientes** (vía `GET /workitems/{id}/comments`)
-- **Tasks ya existentes** (si las hubiera — relations con `Hierarchy-Forward` a Tasks)
+Usá la skill **`build-approach-advisor`** (plugin Axxon Dataverse Architect) para descomponer
+la US en necesidades y decidir el enfoque de cada una con su matriz. No reclasifiques por tu
+cuenta: la decisión y su criterio salen de ahí. El tag `procode-candidato` es solo una
+hipótesis de Fase 1 — el advisor puede confirmarla o descartarla.
 
-⚠️ **Si la US ya tiene Tasks hijas**, avisá al usuario y preguntale si quiere
-(a) revisar y completar, (b) reemplazarlas, o (c) abortar.
+Si `build-approach-advisor` no está disponible (plugin no instalado), decilo: podés
+planificar las Tasks low-code, pero **no crees Tasks `[PC]`** sin la decisión del advisor.
 
-### Fase 3 — Clasificar el tipo de US
+## Fase 4 — Plan de Tasks por rol
 
-Analizá descripción + AC + tags para clasificar la US en uno de estos tipos. Esto define el
-**foco de la fase 2** del desglose (Configuración vs. Custom) — pero las cuatro fases del
-patrón Axxon se mantienen siempre:
-
-> **Patrón Axxon (4 fases):**
-> 1. **Análisis funcional** — Validación de requerimiento, AC, casos edge, decisiones de approach.
-> 2. **Configuración / Custom** — Build del componente (varía según el tipo de US).
-> 3. **Pruebas** — Pruebas funcionales unitarias + smoke test post-deploy a TEST.
-> 4. **Documentación** — Actualización de FDD, Solution Workbook, User Guide según corresponda.
-
-| Tipo | Indicadores | Foco de la fase 2 |
-|------|-------------|--------------------|
-| **Configuración estándar** | "configurar", "habilitar", "parametrizar", BPF, SLA, business rules | Configuración OOTB en Solution |
-| **Customización Power Platform** | "tabla custom", "PCF de marketplace", "Power Automate flow", "Canvas/Model-driven app" | Build low-code en Solution |
-| **Customización con código** | "plugin", "JS web resource", "custom workflow activity", X++, pro-code | Desarrollo + PR + build pipeline |
-| **Integración** | "API", "conectar con SAP/Workday/etc", "Service Bus", "Logic Apps", "Dataverse Web API" | Build de integración + secrets |
-| **Migración de datos** | "migrar", "Data Import", "Dataverse Bulk", "Configuration Migration Tool" | Mapping + templates + carga |
-| **Reportería / Analytics** | "dashboard", "Power BI", "view", "chart", "FetchXML report" | Modelado + build del reporte |
-| **Seguridad / Roles** | "rol", "permiso", "team", "BU", "field-level security" | Build de roles/BU/teams |
-
-Si la US es ambigua o cubre varios tipos, **preguntale al usuario** cómo prefiere abordarla
-antes de proponer el desglose.
-
-### Fase 4 — Proponer el plan de Tasks
-
-Para el tipo de US identificado, generá una lista de Tasks agrupadas en las 4 fases del patrón
-Axxon. Ejemplo para una US de Configuración:
+Armá el plan con el patrón Axxon de 4 fases (Análisis → Construcción → Pruebas →
+Documentación; plantillas en `references/task-templates.md`), separando la construcción por
+rol:
 
 ```markdown
-## 📋 Plan propuesto para US #1240 — *Validar reglas de negocio de Opportunity*
+## 📋 Plan — US #1240 Validar solicitud de crédito
 
-**Tipo identificado:** Configuración estándar (D365 Sales)
-**Patrón Axxon:** Análisis funcional → Configuración → Pruebas → Documentación
-**Estimación total:** 10h (acotada al SP=5 ≈ 1.25 días dev efectivos)
+**Enfoque (build-approach-advisor):** 1 necesidad low-code, 1 pro-code
+| # | Necesidad | Enfoque | Componente | Criterio decisivo |
+|---|---|---|---|---|
+| 1 | Validar monto vs. tope | Low-code | Business Rule | Lógica de UI simple |
+| 2 | Consultar bureau | Pro-code | Plugin async + Azure Function | API sin connector; secretos |
 
-### 1. Análisis funcional
-| # | Task | Descripción | Horas |
-|---|------|-------------|-------|
-| 1 | Análisis funcional + decisión de approach | Revisar AC, validar las 4 reglas con PM/cliente, decidir Business Rules vs Power Fx vs JS, documentar casos edge | 2h |
-
-### 2. Configuración / Custom
-| # | Task | Descripción | Horas | Depende de |
-|---|------|-------------|-------|-----------|
-| 2 | Configurar Business Rules en DEV | Crear las 4 reglas en la Solution del proyecto y publicarlas en el ambiente DEV | 3h | 1 |
-| 3 | Promover a TEST/QA | Export Solution → Import en TEST | 1h | 2 |
-
-### 3. Pruebas
-| # | Task | Descripción | Horas | Depende de |
-|---|------|-------------|-------|-----------|
-| 4 | Pruebas funcionales unitarias en DEV | Ejecutar los 4 AC + 3 casos negativos. Capturar evidencias en SharePoint | 2h | 2 |
-| 5 | Smoke test en TEST | Validar que las reglas funcionen luego del import | 0.5h | 3 |
-
-### 4. Documentación
-| # | Task | Descripción | Horas | Depende de |
-|---|------|-------------|-------|-----------|
-| 6 | Actualizar FDD y Solution Workbook | Documentar approach, parámetros y screenshots de las 4 reglas | 1.5h | 5 |
+### Tasks
+| # | Task | Rol | Tags | Horas | Depende de |
+|---|---|---|---|---|---|
+| 1 | [LC] Análisis funcional + confirmación de AC | Funcional | build-lowcode | 2 | — |
+| 2 | [LC] Tabla axx_creditsolicitud + columnas | Customizador | build-lowcode, comp-table | 3 | 1 |
+| 3 | [LC] Business Rule monto vs. tope | Customizador | build-lowcode, comp-br | 2 | 2 |
+| 4 | [PC] Azure Function consulta bureau | Dev (sin asignar) | build-procode, comp-function | 8 | 1 |
+| 5 | [PC] Plugin ConsultarBureau (Update, async) | Dev (sin asignar) | build-procode, comp-plugin | 6 | 2, 4 |
+| 6 | [LC] Pruebas funcionales de los AC en DEV | Funcional | build-lowcode | 2 | 3, 5 |
+| 7 | [LC] Actualizar FDD / Solution Workbook | Funcional | build-lowcode | 1.5 | 6 |
 ```
 
-**Reglas para la estimación:**
-- Si la US tiene Story Points, usalo como referencia: 1 SP ≈ 4h, 2 SP ≈ 8h, 3 SP ≈ 16h, 5 SP ≈ 24-32h, 8 SP ≈ replantear/dividir.
-- Total de tasks ≤ Story Points × factor. Si te pasás, alertá al usuario que la US podría estar mal estimada.
-- Toda task debe ser ≤ 8h. Si necesitás más, dividila.
-- Reservá 15-20% del esfuerzo a documentación si el proyecto es bajo metodología Sure Step / Success by Design.
-- **Las 4 fases siempre están presentes**, aunque alguna pueda tener una sola task (ej: una US de configuración trivial puede tener 1h de análisis y 1h de doc).
+**Por cada Task `[PC]`**, redactá también su **contrato técnico** (qué construir
+exactamente, ver contrato ADO §4) — es lo que el dev va a leer.
 
-### Fase 5 — Confirmar y crear las Tasks en ADO
+**Estimación:** si la US tiene SP, usalo de referencia (1 SP ≈ 4h, 2 ≈ 8h, 3 ≈ 16h, 5 ≈
+24-32h, 8 ≈ replantear/dividir). Ninguna Task > 8h salvo el desarrollo pro-code, que se
+divide si pasa de 12h. Si el total excede lo razonable para los SP, decilo — la US puede
+estar mal estimada.
 
-Mostrale al usuario el plan y pedile confirmación con un **"¿Creo estas tasks en ADO ahora?"**.
-**No crees nada sin confirmación explícita.**
+## Fase 5 — Puerta 1: aprobación
 
-Una vez confirmado, para cada task hacé un POST:
+1. Mostrá el plan completo y pedí aprobación explícita del **Funcional**.
+2. **Si hay Tasks `[PC]`**, la parte pro-code requiere además la aprobación del **Tech
+   lead**. Si quien aprueba en la sesión es el tech lead (según `## Equipo` o porque lo
+   declara), registrala. Si no, el plan queda **pendiente de aprobación pro-code**: publicá el
+   comentario del plan sin el tag `plan-aprobado`, creá solo las Tasks `[LC]` que no dependen
+   del pro-code, y avisá que el tech lead tiene que aprobar (en su propia sesión con esta skill
+   — "aprobar la parte pro-code de la US #id" — o diciéndoselo al Funcional, que lo registra
+   citando quién y cuándo).
 
-```
-POST https://dev.azure.com/{org}/{project}/_apis/wit/workitems/$Task?api-version=7.1
-Content-Type: application/json-patch+json
+## Fase 6 — Escribir en ADO (con la aprobación)
 
-[
-  {"op": "add", "path": "/fields/System.Title", "value": "Análisis funcional de reglas"},
-  {"op": "add", "path": "/fields/System.Description", "value": "<descripción>"},
-  {"op": "add", "path": "/fields/System.IterationPath", "value": "<misma que la US>"},
-  {"op": "add", "path": "/fields/System.AreaPath", "value": "<misma que la US>"},
-  {"op": "add", "path": "/fields/System.AssignedTo", "value": "<email del consultor>"},
-  {"op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.OriginalEstimate", "value": 2},
-  {"op": "add", "path": "/fields/Microsoft.VSTS.Scheduling.RemainingWork", "value": 2},
-  {"op": "add", "path": "/relations/-", "value": {
-       "rel": "System.LinkTypes.Hierarchy-Reverse",
-       "url": "https://dev.azure.com/{org}/_apis/wit/workItems/{usId}"
-  }}
-]
-```
+Todo vía MCP, en este orden, reportando cada ID creado:
 
-Y al final, asigná la US al consultor y movela a `Active` (o `Committed`, según el process
-template del proyecto):
+1. **Comentario del plan** en la US: `wit_work_item_comment_write` action `add`, `format:
+   Markdown`, primera línea `[axx:plan-construccion v1]`, el plan + "Aprobado por {Funcional}
+   — {fecha}".
+2. **Aprobación pro-code** (si corresponde): comentario `[axx:aprobacion-procode v1]` con
+   "Aprobado por {Tech lead} — {fecha}".
+3. **Tasks**: `wit_work_item_write` action `create`, `workItemType: Task`, `fields`:
+   `System.Title` (con prefijo), `System.Description`, `System.AreaPath` e
+   `System.IterationPath` (los de la US), `System.Tags`,
+   `Microsoft.VSTS.Scheduling.OriginalEstimate` y `RemainingWork`, y `System.AssignedTo`
+   **solo** para las `[LC]` (al customizador/funcional según el rol). Las `[PC]` van **sin
+   asignar**.
+4. **Jerarquía**: `wit_work_item_link_write` action `link`, type `parent` (Task → US).
+5. **Dependencias**: `link` con type `predecessor`/`successor` según la columna "Depende de".
+6. **Contrato técnico** en cada Task `[PC]`: comentario `[axx:contrato-tecnico v1]`.
+7. **Tag `plan-aprobado`** en la US — solo si el plan está completamente aprobado (incluida la
+   parte pro-code). Leé los tags actuales y agregá (`wit_work_item_write` action `update`,
+   JSON Patch sobre `/fields/System.Tags`) — no pises los existentes.
+8. **US**: asignala al Funcional y pasala al estado "en curso" del process template.
 
-```
-PATCH https://dev.azure.com/{org}/_apis/wit/workitems/{usId}?api-version=7.1
-[
-  {"op": "add", "path": "/fields/System.AssignedTo", "value": "<email>"},
-  {"op": "add", "path": "/fields/System.State", "value": "Active"}
-]
-```
+Si algo falla a mitad de camino, reportá por paso qué se creó y qué no — nunca "listo" con
+errores parciales, y nunca reintentes creando duplicados sin revisar qué ya existe.
 
-Devolvele al usuario los IDs creados:
-> ✅ Creadas 6 tasks (#1245-#1250) ligadas a US #1240. La US fue asignada y pasada a `Active`.
+## Fase 7 — Cierre
 
----
-
-## Implementación recomendada (Python)
-
-Usá el cliente compartido `scripts/ado_client.py` (vendorizado desde el repo canónico
-`axxon-ado-connector` — no lo edites acá directamente, corregí en el canónico y volvé a
-copiarlo si hace falta un cambio) en vez de armar los requests a mano:
-
-```python
-import os
-from ado_client import AdoClient
-
-client = AdoClient(
-    organization=os.environ["ADO_ORG"],
-    project=os.environ["ADO_PROJECT"],
-    pat=os.environ["ADO_PAT"],
-)
-USER = os.environ["ADO_USER"]
-
-def create_task(title, description, hours, parent_us_id, iteration, area):
-    task = client.create_work_item(
-        "Task",
-        {
-            "Title": title,
-            "Description": description,
-            "AssignedTo": USER,
-            "Microsoft.VSTS.Scheduling.OriginalEstimate": hours,
-            "Microsoft.VSTS.Scheduling.RemainingWork": hours,
-        },
-        area_path=area,
-        iteration_path=iteration,
-    )
-    client.link_work_items(parent_id=parent_us_id, child_id=task.id)
-    return task.id
-```
-
-`AdoClient.link_work_items` crea el link padre→hijo desde el lado de la US — equivalente al
-`Hierarchy-Reverse` que armaba la versión anterior desde el lado de la Task, Azure DevOps
-sincroniza ambos lados de la relación automáticamente.
-
-**Nunca hardcodees el PAT en el código** — siempre via variable de entorno.
+Devolvé: links a la US y a cada Task, qué Tasks quedaron en la cola del dev (`[PC]` sin
+asignar) y qué falta (ej. aprobación del tech lead). Ofrecé registrar la decisión como ADR
+(`adr-recorder`) si hay pro-code.
 
 ---
 
 ## Reglas de comportamiento
 
-- **Confirmación obligatoria antes de escribir en ADO.** Nunca crees tasks ni cambies estados sin un OK explícito del usuario en el turno anterior.
-- **Idempotencia**: si el usuario te pide "rehacer el plan" para la misma US, NO crees tasks duplicadas. Verificá primero las tasks existentes y ofrecé actualizar/eliminar/agregar.
-- **Lenguaje del proyecto**: heredá el idioma del título y descripción de la US. Si la US está en inglés, las tasks van en inglés; si está en español, en español.
-- **Terminología Microsoft**: usá nombres oficiales — "Business Rules", "Business Process Flow", "Power Automate Cloud Flow", "Plug-in", "Model-driven app", "Canvas app", "Dataverse table", "Solution". Nada de "workflow custom" cuando es un Power Automate flow.
-- **Honestidad sobre estimaciones**: si una US tiene 1 SP pero por la descripción se ve que requiere integración compleja, **decílo**. Sugerí splitear la US o renegociar con el PM antes de tomarla.
-- **No inventes Acceptance Criteria**: si la US no tiene AC, marcalo como un riesgo y proponé una task de "Definir Acceptance Criteria con PM/Cliente" como primer paso.
-- **Compatibilidad de process templates**: el campo de estado puede ser `Active`/`Resolved`/`Closed` (Agile) o `Committed`/`In Progress`/`Done` (Scrum) o `Proposed`/`Active` (CMMI). Detectalo y usá los nombres correctos.
+- **Confirmación obligatoria antes de escribir en ADO.** Nada se crea ni cambia de estado sin
+  un OK explícito.
+- **Idempotencia:** replanificar nunca duplica Tasks — se actualiza lo existente.
+- **Nunca asignes una Task `[PC]` a un dev**: la toma el dev desde `ado-dev-queue`.
+- **Nunca pongas `plan-aprobado`** sin aprobación del Funcional y, si hay pro-code, del Tech
+  lead.
+- **Idioma:** el de la US (título/descripción).
+- **Terminología Microsoft oficial:** "Business Rules", "Power Automate cloud flow",
+  "Plug-in", "Model-driven app", "Dataverse table", "Solution".
+- **Honestidad sobre estimaciones:** si la US está subestimada para lo que implica, decilo.
+- **No inventes AC** ni contratos técnicos: lo que no está claro se pregunta o queda marcado
+  como "a definir".
+- **Sin PAT ni credenciales:** solo el servidor MCP autenticado.
+- **Campo `Activity`:** no lo escribas (decisión abierta del contrato ADO §5).
 
 ---
 
 ## Reference Files
 
-- `references/task-templates.md` — Plantillas detalladas de Tasks por cada tipo de US (Configuración, Customización Power Platform, Pro-code, Integración, Migración, Reportería, Seguridad). Leelo en Fase 4 cuando hayas identificado el tipo de US para reusar títulos y descripciones de tasks probadas.
-
----
+- `references/task-templates.md` — plantillas de Tasks por tipo de trabajo. Leelo en Fase 4.
+- `axxon-dataverse-agent/docs/ado-contract.md` — contrato ADO entre agentes y roles.

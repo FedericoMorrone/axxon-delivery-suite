@@ -4,18 +4,20 @@ Skills de Delivery y Gobierno ALM diario de Axxon Consulting sobre Azure DevOps.
 
 ## Skills
 
-| Skill | Qué hace |
-|---|---|
-| `ado-daily-prep` | Prepara la daily meeting: qué se hizo ayer, qué hay disponible para tomar hoy, bloqueos, y métricas del sprint (burndown, velocity, capacity) |
-| `ado-us-planner` | Toma una User Story del sprint y la desglosa en Tasks siguiendo el patrón Axxon de 4 fases (Análisis → Configuración/Custom → Pruebas → Documentación) |
+| Skill | Rol | Qué hace |
+|---|---|---|
+| `ado-us-planner` | Funcional (Tech lead para `us-tecnica`) | Toma una User Story, decide low-code vs. pro-code con `build-approach-advisor`, publica el Plan de construcción aprobado y crea Tasks por rol (`[LC]` asignadas, `[PC]` para la cola del dev) con contrato técnico y dependencias |
+| `ado-dev-queue` | Dev | Cola de Tasks `[PC]`: tomar una, verificar dependencias, armar el contexto (US + plan + contrato + handoffs + ADRs) y pasarlo a `dataverse-builder`; cerrar con resultado |
+| `ado-daily-prep` | Todos (vista PM incluida) | Daily por rol: qué hice ayer, qué puedo tomar hoy, bloqueos y handoffs entre roles, pulso del sprint |
 
-## Pendiente conocido: resuelto en v0.2.0
+Las tres siguen el **contrato ADO** (`axxon-dataverse-agent/docs/ado-contract.md`): el
+Azure DevOps del proyecto es el punto de encuentro entre roles y agentes.
 
-Ambas skills usaban su propia implementación Python inline (auth Basic con PAT + helpers de
-WIQL), duplicada entre ambas. A partir de v0.2.0, las dos vendorizan `scripts/ado_client.py`
-desde el repo canónico **`axxon-ado-connector`** — mismo código fuente, mantenido en un solo
-lugar de referencia. Ver ese repo antes de tocar `ado_client.py` en cualquiera de las dos
-carpetas directamente.
+## Acceso a Azure DevOps
+
+Desde v0.3.0 las tres skills usan **solo el servidor MCP oficial de Azure DevOps** (ver
+`axxon-dataverse-agent/docs/prerequisites-ado-mcp-server.md`). Se retiró el cliente
+vendorizado `scripts/ado_client.py` y el uso de PAT por variable de entorno.
 
 ## Origen del contenido
 
@@ -24,5 +26,4 @@ referencias en un solo doc"). Se separaron a la estructura real de carpetas:
 - `ado-daily-prep/SKILL.md` + `ado-daily-prep/references/wiql-cookbook.md`
 - `ado-us-planner/SKILL.md` + `ado-us-planner/references/task-templates.md`
 
-Sin cambios de contenido — el frontmatter y el cuerpo ya venían en formato válido de Claude
-Skill.
+(`ado-dev-queue` se agregó en v0.3.0.)
