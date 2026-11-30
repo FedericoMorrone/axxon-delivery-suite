@@ -81,7 +81,7 @@ PCF control desarrollado a medida.
 | 1 | Análisis funcional + revisión con tech lead | Revisar AC, validar que no haya alternativa OOTB o low-code. | 2h |
 | 2 | Diseño técnico (TDD) | Definir clases, métodos, eventos, secured fields, performance. Documentar en TDD. | 3h |
 
-> Contrato ADO (`axxon-dataverse-agent/docs/ado-contract.md`): las Tasks de Fase 2 llevan
+> Contrato ADO (`../../../references/ado-contract.md`): las Tasks de Fase 2 llevan
 > prefijo `[PC]`, tags `build-procode` + `comp-{componente}`, se crean **sin asignar** (las
 > toma un dev desde `ado-dev-queue`) y cada una lleva un comentario `[axx:contrato-tecnico v1]`.
 

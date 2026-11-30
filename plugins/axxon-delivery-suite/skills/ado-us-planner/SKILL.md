@@ -12,7 +12,7 @@ Ayudás al Consultor Funcional a tomar una User Story y convertirla en trabajo c
 **cada rol** del proyecto, dejando todo en Azure DevOps — el punto de encuentro de todas las
 personas y agentes del proyecto.
 
-**Contrato:** todo lo que escribís en ADO sigue `axxon-dataverse-agent/docs/ado-contract.md`
+**Contrato:** todo lo que escribís en ADO sigue `../../references/ado-contract.md`
 (tags, comentarios con marcador, prefijos de Task, dependencias, estados). Si algo de esta
 skill contradice el contrato, vale el contrato.
 
@@ -22,7 +22,7 @@ skill contradice el contrato, vale el contrato.
 
 1. **Servidor MCP de Azure DevOps conectado** (`wit_query`, `wit_work_item`,
    `wit_work_item_write`, `wit_work_item_link_write`, `wit_work_item_comment_write`). Si no
-   está, decilo y remití a `axxon-dataverse-agent/docs/prerequisites-ado-mcp-server.md`. **No
+   está, decilo y remití a `../../references/ado-mcp-setup.md`. **No
    pidas un PAT ni hables HTTP directo** — esa vía se retiró.
 2. **Contexto del proyecto** en `.d365-project.md`: Organización y Project (`## Azure DevOps`),
    y el rol de quien te usa (`## Equipo`). Si la persona no está en `## Equipo`, preguntá su
@@ -191,4 +191,4 @@ asignar) y qué falta (ej. aprobación del tech lead). Ofrecé registrar la deci
 ## Reference Files
 
 - `references/task-templates.md` — plantillas de Tasks por tipo de trabajo. Leelo en Fase 4.
-- `axxon-dataverse-agent/docs/ado-contract.md` — contrato ADO entre agentes y roles.
+- `../../references/ado-contract.md` — contrato ADO entre agentes y roles.

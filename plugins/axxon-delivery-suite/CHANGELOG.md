@@ -56,3 +56,13 @@ Flujo entre roles con el Azure DevOps del proyecto como punto de encuentro (cont
   (afecta la activación automática). Se reescribieron a < 300 caracteres, caso de uso
   principal primero, en bloque YAML `>-`. Total de las 35 skills axxon: 26.540 → ~6.400
   caracteres.
+
+## v0.4.1 (2026-11-30)
+
+- **Referencias empaquetadas (AB#45558).** Lo que se instala de un plugin es solo su carpeta
+  `plugins/<plugin>/`: las rutas a `docs/` de la raíz del repo o a ADR de otro repo no existían en
+  la máquina del consultor. Ahora las skills apuntan a copias dentro del plugin.
+- Nuevos `references/ado-contract.md` y `references/ado-mcp-setup.md` (copias generadas; la guía de
+  MCP ahora recomienda stdio local con `-a azcli`). `ado-us-planner`, `ado-dev-queue`,
+  `ado-daily-prep`, `task-templates.md` y el README apuntan ahí.
+
