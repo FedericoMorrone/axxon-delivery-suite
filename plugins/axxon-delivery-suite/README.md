@@ -10,13 +10,13 @@ Skills de Delivery y Gobierno ALM diario de Axxon Consulting sobre Azure DevOps.
 | `ado-dev-queue` | Dev | Cola de Tasks `[PC]`: tomar una, verificar dependencias, armar el contexto (US + plan + contrato + handoffs + ADRs) y pasarlo a `dataverse-builder`; cerrar con resultado |
 | `ado-daily-prep` | Todos (vista PM incluida) | Daily por rol: qué hice ayer, qué puedo tomar hoy, bloqueos y handoffs entre roles, pulso del sprint |
 
-Las tres siguen el **contrato ADO** (`axxon-dataverse-agent/docs/ado-contract.md`): el
+Las tres siguen el **contrato ADO** (`references/ado-contract.md`): el
 Azure DevOps del proyecto es el punto de encuentro entre roles y agentes.
 
 ## Acceso a Azure DevOps
 
 Desde v0.3.0 las tres skills usan **solo el servidor MCP oficial de Azure DevOps** (ver
-`axxon-dataverse-agent/docs/prerequisites-ado-mcp-server.md`). Se retiró el cliente
+`references/ado-mcp-setup.md`). Se retiró el cliente
 vendorizado `scripts/ado_client.py` y el uso de PAT por variable de entorno.
 
 ## Origen del contenido

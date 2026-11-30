@@ -17,14 +17,14 @@ daily, con un resumen accionable **según su rol**:
 4. **Pulso del sprint** (trabajo restante, velocity, capacity).
 
 **Contrato:** las señales (tags, comentarios con marcador, prefijos `[LC]`/`[PC]`,
-dependencias) se leen según `axxon-dataverse-agent/docs/ado-contract.md`.
+dependencias) se leen según `../../references/ado-contract.md`.
 
 ---
 
 ## Antes de arrancar
 
 1. **Servidor MCP de Azure DevOps conectado** (`wit_query`, `wit_work_item`, `work`). Si no
-   está, decilo y remití a `axxon-dataverse-agent/docs/prerequisites-ado-mcp-server.md`. **No
+   está, decilo y remití a `../../references/ado-mcp-setup.md`. **No
    pidas un PAT ni hables HTTP directo** — esa vía se retiró.
 2. **`.d365-project.md`**: Organización, Project, y el rol de la persona en `## Equipo`. Si no
    figura, preguntá su rol una vez en la sesión. Si el equipo de ADO (`team`) no es el default
@@ -170,4 +170,4 @@ Para el rol PM, en vez de "qué hice ayer" propio:
 
 - `references/wiql-cookbook.md` — WIQL adicionales (ítems movidos entre sprints, horas mal
   imputadas, PRs vinculados, etc.). Ejecutalas con `wit_query` action `wiql`.
-- `axxon-dataverse-agent/docs/ado-contract.md` — contrato ADO entre agentes y roles.
+- `../../references/ado-contract.md` — contrato ADO entre agentes y roles.

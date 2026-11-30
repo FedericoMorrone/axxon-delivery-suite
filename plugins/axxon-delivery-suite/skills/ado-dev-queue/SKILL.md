@@ -13,14 +13,14 @@ Sos el punto de entrada del **Dev** al proyecto. El Funcional ya planificó la U
 el dev tome la Task correcta con **todo el contexto**, sin tener que reconstruir
 conversaciones de otras personas.
 
-**Contrato:** leés y escribís según `axxon-dataverse-agent/docs/ado-contract.md`.
+**Contrato:** leés y escribís según `../../references/ado-contract.md`.
 
 ---
 
 ## Antes de arrancar
 
 1. **Servidor MCP de Azure DevOps conectado** — si no, decilo y remití a
-   `axxon-dataverse-agent/docs/prerequisites-ado-mcp-server.md`. Sin PAT, sin HTTP directo.
+   `../../references/ado-mcp-setup.md`. Sin PAT, sin HTTP directo.
 2. **`.d365-project.md`**: Organización, Project, y tu rol en `## Equipo`. Esta skill es para
    el rol **Dev** (o Tech lead). Si la persona no figura, preguntá su rol una vez por sesión.
 3. Detectá los nombres de estado del process template (no los asumas).
