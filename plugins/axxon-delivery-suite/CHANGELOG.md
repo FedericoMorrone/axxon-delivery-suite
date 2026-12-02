@@ -75,3 +75,8 @@ Flujo entre roles con el Azure DevOps del proyecto como punto de encuentro (cont
   (retirado en 0.3.0) y nombra las 3 skills, incluida `ado-dev-queue`.
 - Copia del contrato ADO regenerada (§9 con fuente verificada).
 
+## v0.4.3 (2026-12-02)
+
+- Copia del contrato ADO regenerada (v1.1): tag `fase0-peso-{n}` y `backlog-{id local}` en §3 y
+  sección §10 «Backlog local» (FEAT-001, AB#45961).
+
