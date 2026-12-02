@@ -2,6 +2,9 @@
 
 Queries WIQL útiles para casos que se salen del flujo estándar de la daily.
 Todas asumen que ya tenés definidos `@project`, `@me` y un Iteration Path conocido.
+El requerimiento se filtra con la **categoría** (`IN GROUP 'Microsoft.RequirementCategory'`),
+nunca con el nombre del tipo: así sirven para Agile (User Story), Scrum (Product Backlog Item),
+Basic (Issue) y CMMI (Requirement) — ver §9 de `../../../references/ado-contract.md`.
 
 ---
 
@@ -15,7 +18,8 @@ FROM workitems
 WHERE [System.TeamProject] = @project
   AND [System.AssignedTo] = @me
   AND [System.ChangedDate] >= @today - 7
-  AND [System.WorkItemType] IN ('User Story', 'Task', 'Bug')
+  AND ([System.WorkItemType] IN ('Task', 'Bug')
+       OR [System.WorkItemType] IN GROUP 'Microsoft.RequirementCategory')
 ORDER BY [System.ChangedDate] DESC
 ```
 
@@ -44,7 +48,7 @@ WHERE [System.TeamProject] = @project
 
 ---
 
-## 3. User Stories del sprint sin tasks hijas
+## 3. Requerimientos del sprint sin tasks hijas
 
 Detecta US "huérfanas" que aún no fueron desglosadas — podría ser una US para tomar y planificar (ahí entra la skill `ado-us-planner`).
 
@@ -53,7 +57,7 @@ SELECT [System.Id], [System.Title], [System.State]
 FROM workitemLinks
 WHERE (Source.[System.TeamProject] = @project
        AND Source.[System.IterationPath] = '<IterationPath>'
-       AND Source.[System.WorkItemType] = 'User Story')
+       AND Source.[System.WorkItemType] IN GROUP 'Microsoft.RequirementCategory')
   AND ([System.Links.LinkType] = 'System.LinkTypes.Hierarchy-Forward')
   AND (Target.[System.WorkItemType] = 'Task')
 MODE (DoesNotContain)
