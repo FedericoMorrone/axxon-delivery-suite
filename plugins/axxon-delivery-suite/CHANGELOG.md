@@ -66,3 +66,12 @@ Flujo entre roles con el Azure DevOps del proyecto como punto de encuentro (cont
   MCP ahora recomienda stdio local con `-a azcli`). `ado-us-planner`, `ado-dev-queue`,
   `ado-daily-prep`, `task-templates.md` y el README apuntan ahí.
 
+## v0.4.2 (2026-12-02)
+
+- **WIQL de referencia sin tipo fijo (AB#45560).** `ado-daily-prep/references/wiql-cookbook.md` filtraba
+  por `'User Story'` (consultas 1 y 3) y devolvía vacío en proyectos Scrum, Basic o CMMI. Ahora usa
+  `IN GROUP 'Microsoft.RequirementCategory'`, como el resto de las skills.
+- **Descripción de `plugin.json` actualizada (AB#45566).** Ya no menciona `axxon-ado-connector`
+  (retirado en 0.3.0) y nombra las 3 skills, incluida `ado-dev-queue`.
+- Copia del contrato ADO regenerada (§9 con fuente verificada).
+
